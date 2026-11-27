@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -106,7 +107,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             typeface = android.graphics.Typeface.DEFAULT
         }
-        scroll.addView(sampleView, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(sampleView, ViewGroup.LayoutParams(-1, -2))
         content.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         updateStatus("Showing TextView")
     }
@@ -128,7 +129,7 @@ class MainActivity : Activity() {
             setHorizontallyScrolling(false)
             typeface = android.graphics.Typeface.DEFAULT
         }
-        scroll.addView(sampleEditor, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(sampleEditor, ViewGroup.LayoutParams(-1, -2))
         content.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         updateStatus("Showing EditText (editable)")
     }
