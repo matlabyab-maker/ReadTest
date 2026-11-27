@@ -53,20 +53,46 @@ class MainActivity : Activity() {
         }
         root.addView(title)
 
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(actionButton("Open TXT") { openTextFile() }, weightParams())
-        actions.addView(actionButton("Sample") {
-            setTestText(sampleText(), "Built-in test sample")
-            if (showingEditor) showEditText() else showTextView()
-        }, weightParams())
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        actions.addView(
+            actionButton("Open Text / TXT / KT") {
+                openTextFile()
+            },
+            weightParams()
+        )
+
+        actions.addView(
+            actionButton("Sample") {
+                setTestText(sampleText(), "Built-in test sample")
+                if (showingEditor) showEditText() else showTextView()
+            },
+            weightParams()
+        )
+
         root.addView(actions)
 
         val modes = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(5), 0, dp(5))
         }
-        modes.addView(actionButton("TextView") { showTextView() }, weightParams())
-        modes.addView(actionButton("EditText") { showEditText() }, weightParams())
+
+        modes.addView(
+            actionButton("TextView") {
+                showTextView()
+            },
+            weightParams()
+        )
+
+        modes.addView(
+            actionButton("EditText") {
+                showEditText()
+            },
+            weightParams()
+        )
+
         root.addView(modes)
 
         val note = TextView(this).apply {
@@ -75,19 +101,25 @@ class MainActivity : Activity() {
             setTextColor(0xFFCCCCCC.toInt())
             setPadding(dp(4), dp(3), dp(4), dp(7))
         }
+
         root.addView(note)
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
         }
-        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        root.addView(
+            content,
+            LinearLayout.LayoutParams(-1, 0, 1f)
+        )
 
         status = TextView(this).apply {
             textSize = 11f
             setTextColor(0xFFDDDDDD.toInt())
             setPadding(dp(4), dp(7), dp(4), dp(3))
         }
+
         root.addView(status)
         setContentView(root)
     }
@@ -95,7 +127,9 @@ class MainActivity : Activity() {
     private fun showTextView() {
         showingEditor = false
         content.removeAllViews()
+
         val scroll = ScrollView(this)
+
         sampleView = TextView(this).apply {
             text = loadedText
             textSize = 18f
@@ -107,15 +141,26 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             typeface = android.graphics.Typeface.DEFAULT
         }
-        scroll.addView(sampleView, ViewGroup.LayoutParams(-1, -2))
-        content.addView(scroll, LinearLayout.LayoutParams(-1, -1))
+
+        scroll.addView(
+            sampleView,
+            ViewGroup.LayoutParams(-1, -2)
+        )
+
+        content.addView(
+            scroll,
+            LinearLayout.LayoutParams(-1, -1)
+        )
+
         updateStatus("Showing TextView")
     }
 
     private fun showEditText() {
         showingEditor = true
         content.removeAllViews()
+
         val scroll = ScrollView(this)
+
         sampleEditor = EditText(this).apply {
             setText(loadedText)
             textSize = 18f
@@ -129,59 +174,138 @@ class MainActivity : Activity() {
             setHorizontallyScrolling(false)
             typeface = android.graphics.Typeface.DEFAULT
         }
-        scroll.addView(sampleEditor, ViewGroup.LayoutParams(-1, -2))
-        content.addView(scroll, LinearLayout.LayoutParams(-1, -1))
+
+        scroll.addView(
+            sampleEditor,
+            ViewGroup.LayoutParams(-1, -2)
+        )
+
+        content.addView(
+            scroll,
+            LinearLayout.LayoutParams(-1, -1)
+        )
+
         updateStatus("Showing EditText (editable)")
     }
 
     private fun setTestText(value: String, label: String) {
         loadedText = value
-        if (::sampleView.isInitialized) sampleView.text = value
-        if (::sampleEditor.isInitialized) sampleEditor.setText(value)
-        updateStatus("$label • ${value.length} UTF-16 units • ${value.codePointCount(0, value.length)} code points")
+
+        if (::sampleView.isInitialized) {
+            sampleView.text = value
+        }
+
+        if (::sampleEditor.isInitialized) {
+            sampleEditor.setText(value)
+        }
+
+        updateStatus(
+            "$label • ${value.length} UTF-16 units • " +
+                "${value.codePointCount(0, value.length)} code points"
+        )
     }
 
     private fun openTextFile() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain", "application/octet-stream"))
+
+            // Use */* as the base type because many document providers register
+            // Kotlin source files (.kt) as application/octet-stream or a vendor MIME.
+            // EXTRA_MIME_TYPES narrows the picker where the provider honors it.
+
+            type = "*/*"
+
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf(
+                    "text/*",
+                    "text/plain",
+                    "text/x-kotlin",
+                    "application/x-kotlin",
+                    "application/octet-stream"
+                )
+            )
         }
+
         startActivityForResult(intent, REQUEST_OPEN)
     }
 
     @Deprecated("Deprecated by platform API; retained for minSdk 23 compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_OPEN || resultCode != RESULT_OK) return
+
+        if (requestCode != REQUEST_OPEN || resultCode != RESULT_OK) {
+            return
+        }
+
         val uri: Uri = data?.data ?: return
+
         try {
             val text = contentResolver.openInputStream(uri)?.use { input ->
-                BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8)).readText()
+
+                // Source and text files are read as UTF-8.
+                // Remove an optional UTF-8 BOM without changing other Unicode data.
+
+                BufferedReader(
+                    InputStreamReader(
+                        input,
+                        StandardCharsets.UTF_8
+                    )
+                )
+                    .readText()
+                    .removePrefix("\uFEFF")
+
             } ?: error("Unable to read selected file")
-            setTestText(text, "Loaded ${uri.lastPathSegment ?: "TXT file"}")
-            if (showingEditor) showEditText() else showTextView()
+
+            setTestText(
+                text,
+                "Loaded ${uri.lastPathSegment ?: "TXT file"}"
+            )
+
+            if (showingEditor) {
+                showEditText()
+            } else {
+                showTextView()
+            }
+
         } catch (e: Exception) {
-            Toast.makeText(this, "Open failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Open failed: ${e.localizedMessage}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
-    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
+    private fun actionButton(
+        label: String,
+        action: () -> Unit
+    ) = Button(this).apply {
         text = label
         isAllCaps = false
         textSize = 12f
-        setOnClickListener { action() }
+        setOnClickListener {
+            action()
+        }
     }
 
-    private fun weightParams() = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-        marginEnd = dp(3)
-    }
+    private fun weightParams() =
+        LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginEnd = dp(3)
+        }
 
     private fun updateStatus(message: String) {
-        if (::status.isInitialized) status.text = message
+        if (::status.isInitialized) {
+            status.text = message
+        }
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun sampleText(): String = """
 TextMaster — Unicode / Emoji comparison test
